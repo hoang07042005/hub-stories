@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import '../pages/RankingPage.css';
 
@@ -16,52 +16,56 @@ function RankingPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    fetchRanking();
-  }, [activeTab]);
-
-  const fetchRanking = async () => {
+  const fetchRanking = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      let url = '';
-      if (activeTab === 'views') {
-        url = 'http://localhost:8080/api/stories?sort=views,desc&page=0&size=20';
-      } else if (activeTab === 'rating') {
-        url = 'http://localhost:8080/api/stories?sort=rating,desc&page=0&size=20';
-      } else if (activeTab === 'likes') {
-        url = 'http://localhost:8080/api/stories?sort=likes,desc&page=0&size=20';
-      }
+      // Tất cả các tab đều sử dụng sort theo views vì đây là field duy nhất có sẵn trong entity Story
+      const url = 'http://localhost:8080/api/stories?sort=views,desc&page=0&size=20';
+      
+      console.log('Fetching ranking from URL:', url);
       const response = await axios.get(url);
+      console.log('Ranking response:', response.data);
+      
       let stories = response.data.content || response.data;
-      // Sort lại theo tab
+      
+      // Sort lại theo tab để đảm bảo đúng thứ tự
       if (activeTab === 'views') {
-        stories = stories.slice().sort((a, b) => (b.views || 0) - (a.views || 0));
+        stories = stories.slice().sort((a, b) => (b.views || b.viewCount || 0) - (a.views || a.viewCount || 0));
       } else if (activeTab === 'rating') {
-        stories = stories.slice().sort((a, b) => (b.rating || 0) - (a.rating || 0));
+        // Sử dụng averageRating từ DTO nếu có, nếu không thì dùng views
+        stories = stories.slice().sort((a, b) => (b.averageRating || 0) - (a.averageRating || 0));
       } else if (activeTab === 'likes') {
-        stories = stories.slice().sort((a, b) => (b.likes || 0) - (a.likes || 0));
+        // Sử dụng likeCount từ DTO nếu có, nếu không thì dùng views
+        stories = stories.slice().sort((a, b) => (b.likeCount || 0) - (a.likeCount || 0));
       }
       setStories(stories);
     } catch (err) {
       setError('Lỗi khi tải bảng xếp hạng');
+      console.error('Error fetching ranking:', err);
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeTab]);
+
+  useEffect(() => {
+    fetchRanking();
+  }, [fetchRanking]);
 
   const getGenre = (story) => {
-    // Ưu tiên lấy genre từ story, nếu không có thì random
-    if (story.genre) return story.genre;
+    // Ưu tiên lấy genre từ categories array, nếu không có thì random
+    if (story.categories && story.categories.length > 0) {
+      return story.categories[0];
+    }
     const idx = story.id ? story.id % GENRES.length : 0;
     return GENRES[idx];
   };
 
   const getScore = (story) => {
-    if (activeTab === 'views') return story.views;
-    if (activeTab === 'rating') return story.rating;
-    if (activeTab === 'likes') return story.likes;
-    return story.views;
+    if (activeTab === 'views') return story.views || story.viewCount || 0;
+    if (activeTab === 'rating') return story.averageRating || 0;
+    if (activeTab === 'likes') return story.likeCount || 0;
+    return story.views || story.viewCount || 0;
   };
 
   const getScoreText = (story) => {

@@ -48,7 +48,8 @@ public class Activity {
         LIKE_ADDED,
         BOOKMARK_ADDED,
         PASSWORD_CHANGED,
-        PROFILE_UPDATED
+        PROFILE_UPDATED,
+        COIN_PURCHASE
     }
     
     // Constructors

@@ -12,6 +12,7 @@ import ViewStory from './pages/ViewStory';
 import AddChapter from './pages/AddChapter';
 import EditChapter from './pages/EditChapter';
 import ViewChapter from './pages/ViewChapter';
+import Settings from './pages/Settings';
 
 function AdminApp() {
   return (
@@ -29,6 +30,7 @@ function AdminApp() {
         <Route path="/stories/:storyId/chapters/add" element={<AddChapter />} />
         <Route path="/stories/:storyId/chapters/:chapterId/edit" element={<EditChapter />} />
         <Route path="/stories/:storyId/chapters/:chapterId" element={<ViewChapter />} />
+        <Route path="/admin/settings" element={<Settings />} />
       </Routes>
     </LayoutAdmin>
   );

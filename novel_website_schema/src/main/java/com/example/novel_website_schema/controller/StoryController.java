@@ -34,8 +34,29 @@ public class StoryController {
     @GetMapping
     public ResponseEntity<Page<StoryDto>> getAllStories(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "12") int size) {
-        Pageable pageable = PageRequest.of(page, size);
+            @RequestParam(defaultValue = "12") int size,
+            @RequestParam(required = false) String sort) {
+        
+        Pageable pageable;
+        if (sort != null && !sort.isEmpty()) {
+            String[] sortParams = sort.split(",");
+            String sortField = sortParams[0];
+            org.springframework.data.domain.Sort.Direction sortDirection = 
+                sortParams.length > 1 && sortParams[1].equals("desc") ? 
+                    org.springframework.data.domain.Sort.Direction.DESC : 
+                    org.springframework.data.domain.Sort.Direction.ASC;
+            
+            // Chỉ cho phép sort theo các field có sẵn trong entity Story
+            if (sortField.equals("views") || sortField.equals("createdAt") || sortField.equals("title")) {
+                pageable = PageRequest.of(page, size, org.springframework.data.domain.Sort.by(sortDirection, sortField));
+            } else {
+                // Mặc định sort theo views nếu field không hợp lệ
+                pageable = PageRequest.of(page, size, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "views"));
+            }
+        } else {
+            pageable = PageRequest.of(page, size);
+        }
+        
         Page<StoryDto> stories = storyService.getAllStories(pageable);
         return ResponseEntity.ok(stories);
     }
@@ -68,8 +89,22 @@ public class StoryController {
     public ResponseEntity<Page<StoryDto>> getStoriesByCategory(
             @PathVariable Integer categoryId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "12") int size) {
-        Pageable pageable = PageRequest.of(page, size);
+            @RequestParam(defaultValue = "12") int size,
+            @RequestParam(required = false) String sort) {
+        
+        Pageable pageable;
+        if (sort != null && !sort.isEmpty()) {
+            String[] sortParams = sort.split(",");
+            String sortField = sortParams[0];
+            org.springframework.data.domain.Sort.Direction sortDirection = 
+                sortParams.length > 1 && sortParams[1].equals("desc") ? 
+                    org.springframework.data.domain.Sort.Direction.DESC : 
+                    org.springframework.data.domain.Sort.Direction.ASC;
+            pageable = PageRequest.of(page, size, org.springframework.data.domain.Sort.by(sortDirection, sortField));
+        } else {
+            pageable = PageRequest.of(page, size);
+        }
+        
         Page<StoryDto> stories = storyService.getStoriesByCategory(categoryId, pageable);
         return ResponseEntity.ok(stories);
     }

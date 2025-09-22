@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import '../pages/StoryList.css';
@@ -17,20 +17,7 @@ function StoryList() {
   const [selectedSort, setSelectedSort] = useState('popular');
   const [categories, setCategories] = useState([]);
 
-  useEffect(() => {
-    // Lấy search term từ URL params
-    const searchFromUrl = searchParams.get('search');
-    if (searchFromUrl && searchFromUrl !== searchTerm) {
-      setSearchTerm(searchFromUrl);
-    }
-  }, [searchParams]);
-
-  useEffect(() => {
-    fetchStories();
-    fetchCategories();
-  }, [currentPage, searchTerm, selectedCategory, selectedSort]);
-
-  const fetchStories = async () => {
+  const fetchStories = useCallback(async () => {
     setLoading(true);
     try {
       let url = `http://localhost:8080/api/stories?page=${currentPage}&size=20`;
@@ -53,13 +40,15 @@ function StoryList() {
         url += sortParam;
       }
 
+      console.log('Fetching stories from URL:', url);
       const response = await axios.get(url);
+      console.log('Response data:', response.data);
       
       let processedStories = response.data;
       if (response.data.content) {
         processedStories = response.data.content;
-      setTotalPages(response.data.totalPages);
-      setTotalElements(response.data.totalElements);
+        setTotalPages(response.data.totalPages);
+        setTotalElements(response.data.totalElements);
       } else {
         setTotalPages(1);
         setTotalElements(processedStories.length);
@@ -79,7 +68,20 @@ function StoryList() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentPage, searchTerm, selectedCategory, selectedSort]);
+
+  useEffect(() => {
+    // Lấy search term từ URL params
+    const searchFromUrl = searchParams.get('search');
+    if (searchFromUrl && searchFromUrl !== searchTerm) {
+      setSearchTerm(searchFromUrl);
+    }
+  }, [searchParams, searchTerm]);
+
+  useEffect(() => {
+    fetchStories();
+    fetchCategories();
+  }, [fetchStories]);
 
   const fetchCategories = async () => {
     try {
@@ -105,12 +107,6 @@ function StoryList() {
     setCurrentPage(0);
   };
 
-  const clearFilters = () => {
-    setSearchTerm('');
-    setSelectedCategory('');
-    setSelectedSort('popular');
-    setCurrentPage(0);
-  };
 
   const handleStoryClick = (storyId) => {
     navigate(`/stories/${storyId}`);
@@ -175,7 +171,7 @@ function StoryList() {
           </select>
           </div>
 
-          <div className="story-list-filter-group">
+          {/* <div className="story-list-filter-group">
             <label className="story-list-filter-label">Sắp xếp:</label>
             <select 
               value={selectedSort} 
@@ -188,7 +184,7 @@ function StoryList() {
               <option value="rating">Đánh giá</option>
               <option value="likes">Lượt thích</option>
             </select>
-          </div>
+          </div> */}
 
           {/* {(searchTerm || selectedCategory || selectedSort !== 'popular') && (
             <button onClick={clearFilters} className="story-list-clear-btn">

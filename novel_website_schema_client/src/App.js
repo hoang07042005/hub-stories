@@ -33,6 +33,7 @@ import ViewChapter from './components/admin/pages/ViewChapter';
 import UserManagement from './components/admin/pages/UserManagement';
 import CategoryManagement from './components/admin/pages/CategoryManagement';
 import Statistics from './components/admin/pages/Statistics';
+import Settings from './components/admin/pages/Settings';
 import './App.css';
 
 // Protected Route Component
@@ -369,6 +370,16 @@ function App() {
             isAdminAuthenticated ? (
               <LayoutAdmin>
                 <Statistics />
+              </LayoutAdmin>
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          } />
+
+          <Route path="/admin/settings" element={
+            isAdminAuthenticated ? (
+              <LayoutAdmin>
+                <Settings />
               </LayoutAdmin>
             ) : (
               <Navigate to="/login" replace />

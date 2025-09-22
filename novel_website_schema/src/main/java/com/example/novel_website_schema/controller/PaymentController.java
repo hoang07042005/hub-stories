@@ -8,6 +8,7 @@ import com.example.novel_website_schema.entity.Payment;
 import com.example.novel_website_schema.entity.User;
 import com.example.novel_website_schema.service.CoinService;
 import com.example.novel_website_schema.service.CustomUserDetails;
+import com.example.novel_website_schema.service.ActivityService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -41,6 +42,9 @@ public class PaymentController {
 
     @Autowired
     private com.example.novel_website_schema.repository.UserRepository userRepository;
+
+    @Autowired
+    private ActivityService activityService;
 
     @PostMapping("/create")
     public ResponseEntity<PaymentResponseDto> createPayment(
@@ -208,7 +212,17 @@ public class PaymentController {
                 coinService.addCoins(payment.getUser().getId(), totalCoins, 
                     "PURCHASE", "Mua gói " + coinPackage.getName());
 
+                // Log activity for coin purchase
+                String userName = payment.getUser().getUsername();
+                String activityMessage = userName + " vừa mua " + String.format("%,d", totalCoins) + " xu";
+                activityService.logActivity(
+                    com.example.novel_website_schema.entity.Activity.ActivityType.COIN_PURCHASE,
+                    activityMessage,
+                    payment.getUser().getId()
+                );
+
                 System.out.println("Payment successful! Added " + totalCoins + " coins");
+                System.out.println("Activity logged: " + activityMessage);
 
                 response.put("success", true);
                 response.put("message", "Thanh toán thành công");
@@ -314,13 +328,13 @@ public class PaymentController {
         String vnp_ExpireDate = formatter.format(cld.getTime());
         vnp_Params.put("vnp_ExpireDate", vnp_ExpireDate);
         
-        List fieldNames = new ArrayList(vnp_Params.keySet());
+        List<String> fieldNames = new ArrayList<>(vnp_Params.keySet());
         Collections.sort(fieldNames);
         StringBuilder hashData = new StringBuilder();
         StringBuilder query = new StringBuilder();
-        Iterator itr = fieldNames.iterator();
+        Iterator<String> itr = fieldNames.iterator();
         while (itr.hasNext()) {
-            String fieldName = (String) itr.next();
+            String fieldName = itr.next();
             String fieldValue = (String) vnp_Params.get(fieldName);
             if ((fieldValue != null) && (fieldValue.length() > 0)) {
                 hashData.append(fieldName);

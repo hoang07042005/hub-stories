@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import '../pages/CategoryPage.css';
 
@@ -39,14 +39,6 @@ function CategoryPage() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    fetchCategories();
-  }, []);
-
-  useEffect(() => {
-    fetchStories();
-  }, [selected]);
-
   const fetchCategories = async () => {
     try {
       const res = await fetch('http://localhost:8080/api/categories/with-count');
@@ -57,7 +49,7 @@ function CategoryPage() {
     }
   };
 
-  const fetchStories = async () => {
+  const fetchStories = useCallback(async () => {
     setLoading(true);
     let url = 'http://localhost:8080/api/stories?page=0&size=8';
     if (selected !== 'all') {
@@ -72,7 +64,15 @@ function CategoryPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selected]);
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  useEffect(() => {
+    fetchStories();
+  }, [fetchStories]);
 
   const getRandomRating = (id) => {
     const seed = id.toString().split('').reduce((a, b) => a + parseInt(b), 0);
@@ -83,7 +83,7 @@ function CategoryPage() {
 
   return (
     <div className="category-main">
-      <div className="category-header">
+      <div className="category-header-category-page">
         <div className="category-header-title">Thể loại truyện</div>
         <div className="category-header-desc">Khám phá các thể loại truyện đa dạng</div>
       </div>
@@ -91,15 +91,13 @@ function CategoryPage() {
         {categories.map(cat => {
           const style = getCategoryStyle(cat.name);
           const storyCount = cat.storyCount ?? 0;
-          const bg = style.color ? `var(--cat-bg)` : '';
           return (
             <div
               key={cat.id}
               className={`category-box ${style.color}`}
-              style={{ background: '#fff' }}
               onClick={() => setSelected(cat.id)}
             >
-              <div className="category-box-bg" style={{ backgroundImage: `var(--cat-bg)` }}></div>
+              <div className="category-box-bg"></div>
               <div className="category-box-gradient"></div>
               <div className="category-box-content">
                 <div className="category-box-row">

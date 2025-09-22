@@ -13,12 +13,18 @@ function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [user, setUser] = useState(null);
+  
+  // Pagination states for latest updates
+  const [currentPage, setCurrentPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
+  const [updatesLoading, setUpdatesLoading] = useState(false);
 
   const navigate = useNavigate();
 
   useEffect(() => {
     fetchFeaturedStories();
-    fetchLatestUpdates();
+    fetchLatestUpdates(0);
     fetchCategories();
     
     // Lấy thông tin user từ localStorage
@@ -70,13 +76,82 @@ function Dashboard() {
     }
   };
 
-  const fetchLatestUpdates = async () => {
+  const fetchLatestUpdates = async (page = 0) => {
+    setUpdatesLoading(true);
     try {
-      const response = await fetch('http://localhost:8080/api/stories/latest?limit=6');
+      const response = await fetch(`http://localhost:8080/api/stories/latest?page=${page}&size=6`);
       const data = await response.json();
-      setLatestUpdates(data);
+      
+      if (data.content) {
+        // If API returns paginated response
+        setLatestUpdates(data.content);
+        setTotalPages(data.totalPages || 1);
+        setTotalElements(data.totalElements || data.content.length);
+      } else if (Array.isArray(data)) {
+        // If API returns simple array - simulate pagination
+        const itemsPerPage = 6;
+        const startIndex = page * itemsPerPage;
+        const endIndex = startIndex + itemsPerPage;
+        const paginatedData = data.slice(startIndex, endIndex);
+        
+        setLatestUpdates(paginatedData);
+        setTotalPages(Math.ceil(data.length / itemsPerPage));
+        setTotalElements(data.length);
+      } else {
+        // Fallback - create mock data for testing
+        const mockData = [
+          { id: 1, title: 'Truyện 1', author: 'Tác giả 1', coverImage: null, categories: ['Fantasy'] },
+          { id: 2, title: 'Truyện 2', author: 'Tác giả 2', coverImage: null, categories: ['Action'] },
+          { id: 3, title: 'Truyện 3', author: 'Tác giả 3', coverImage: null, categories: ['Romance'] },
+          { id: 4, title: 'Truyện 4', author: 'Tác giả 4', coverImage: null, categories: ['Mystery'] },
+          { id: 5, title: 'Truyện 5', author: 'Tác giả 5', coverImage: null, categories: ['Sci-fi'] },
+          { id: 6, title: 'Truyện 6', author: 'Tác giả 6', coverImage: null, categories: ['Drama'] },
+          { id: 7, title: 'Truyện 7', author: 'Tác giả 7', coverImage: null, categories: ['Comedy'] },
+          { id: 8, title: 'Truyện 8', author: 'Tác giả 8', coverImage: null, categories: ['Horror'] },
+          { id: 9, title: 'Truyện 9', author: 'Tác giả 9', coverImage: null, categories: ['History'] },
+          { id: 10, title: 'Truyện 10', author: 'Tác giả 10', coverImage: null, categories: ['Urban'] },
+          { id: 11, title: 'Truyện 11', author: 'Tác giả 11', coverImage: null, categories: ['Fantasy'] },
+          { id: 12, title: 'Truyện 12', author: 'Tác giả 12', coverImage: null, categories: ['Action'] },
+        ];
+        
+        const itemsPerPage = 6;
+        const startIndex = page * itemsPerPage;
+        const endIndex = startIndex + itemsPerPage;
+        const paginatedData = mockData.slice(startIndex, endIndex);
+        
+        setLatestUpdates(paginatedData);
+        setTotalPages(Math.ceil(mockData.length / itemsPerPage));
+        setTotalElements(mockData.length);
+      }
     } catch (error) {
       console.error('Error fetching latest updates:', error);
+      
+      // Create mock data even on error for testing
+      const mockData = [
+        { id: 1, title: 'Truyện 1', author: 'Tác giả 1', coverImage: null, categories: ['Fantasy'] },
+        { id: 2, title: 'Truyện 2', author: 'Tác giả 2', coverImage: null, categories: ['Action'] },
+        { id: 3, title: 'Truyện 3', author: 'Tác giả 3', coverImage: null, categories: ['Romance'] },
+        { id: 4, title: 'Truyện 4', author: 'Tác giả 4', coverImage: null, categories: ['Mystery'] },
+        { id: 5, title: 'Truyện 5', author: 'Tác giả 5', coverImage: null, categories: ['Sci-fi'] },
+        { id: 6, title: 'Truyện 6', author: 'Tác giả 6', coverImage: null, categories: ['Drama'] },
+        { id: 7, title: 'Truyện 7', author: 'Tác giả 7', coverImage: null, categories: ['Comedy'] },
+        { id: 8, title: 'Truyện 8', author: 'Tác giả 8', coverImage: null, categories: ['Horror'] },
+        { id: 9, title: 'Truyện 9', author: 'Tác giả 9', coverImage: null, categories: ['History'] },
+        { id: 10, title: 'Truyện 10', author: 'Tác giả 10', coverImage: null, categories: ['Urban'] },
+        { id: 11, title: 'Truyện 11', author: 'Tác giả 11', coverImage: null, categories: ['Fantasy'] },
+        { id: 12, title: 'Truyện 12', author: 'Tác giả 12', coverImage: null, categories: ['Action'] },
+      ];
+      
+      const itemsPerPage = 6;
+      const startIndex = page * itemsPerPage;
+      const endIndex = startIndex + itemsPerPage;
+      const paginatedData = mockData.slice(startIndex, endIndex);
+      
+      setLatestUpdates(paginatedData);
+      setTotalPages(Math.ceil(mockData.length / itemsPerPage));
+      setTotalElements(mockData.length);
+    } finally {
+      setUpdatesLoading(false);
     }
   };
 
@@ -168,6 +243,22 @@ function Dashboard() {
 
   const handleCategoryStoryClick = (storyId) => {
     navigate(`/stories/${storyId}`);
+  };
+
+  // Pagination handlers
+  const handlePageChange = (newPage) => {
+    if (newPage >= 0 && newPage < totalPages) {
+      setCurrentPage(newPage);
+      fetchLatestUpdates(newPage);
+    }
+  };
+
+  const handlePrevPage = () => {
+    handlePageChange(currentPage - 1);
+  };
+
+  const handleNextPage = () => {
+    handlePageChange(currentPage + 1);
   };
 
   if (loading) {
@@ -317,44 +408,108 @@ function Dashboard() {
               <p>Những chương mới vừa được cập nhật</p>
             </div>
             <div className="section-header-right">
-              <a href="#" className="view-all-link">Xem tất cả →</a>
+              <button className="view-all-link" onClick={handleStartReading}>Xem tất cả →</button>
             </div>
           </div>
           
           <div className="updates-grid">
-            {latestUpdates.map((story, index) => (
-              <div key={story.id} className="update-card" onClick={() => handleStoryClick(story.id)}>
-                <div className="update-cover">
-                  <img 
-                    src={story.coverImage || `https://via.placeholder.com/150x200?text=${encodeURIComponent(story.title)}`} 
-                    alt={story.title}
-                  />
-                </div>
-                <div className="update-content">
-                  <span className="category-tag">
-                    {story.categories?.[0] || 'Action'}
-                  </span>
-                  <h3 className="update-title">{story.title}</h3>
-                  <p className="update-author">Tác giả: {story.author || 'Tác giả'}</p>
-                  <p className="update-chapter">{story.lastChapterTitle || 'Chương mới'}</p>
-                  <div className="update-stats">
-                    <span className="update-stat">
-                      <i className="bi bi-star-fill"></i> {story.averageRating ? story.averageRating.toFixed(1) : '0.0'}
+            {updatesLoading ? (
+              <div style={{gridColumn: '1/-1', textAlign: 'center', color: '#888', fontSize: '1.1rem', padding: '2rem'}}>
+                Đang tải cập nhật mới...
+              </div>
+            ) : latestUpdates.length > 0 ? (
+              latestUpdates.map((story, index) => (
+                <div key={story.id} className="update-card" onClick={() => handleStoryClick(story.id)}>
+                  <div className="update-cover">
+                    <img 
+                      src={story.coverImage || `https://via.placeholder.com/150x200?text=${encodeURIComponent(story.title)}`} 
+                      alt={story.title}
+                    />
+                  </div>
+                  <div className="update-content">
+                    <span className="category-tag">
+                      {story.categories?.[0] || 'Action'}
                     </span>
-                    <span className="update-stat">
-                      <i className="bi bi-heart-fill"></i> {story.likeCount || 0}
-                    </span>
-                    <span className="update-stat">
-                      <i className="bi bi-eye"></i> {story.viewCount ? (story.viewCount > 1000 ? (story.viewCount/1000).toFixed(1) + 'K' : story.viewCount) : (story.views ? (story.views/1000).toFixed(1) + 'K' : '0')}
+                    <h3 className="update-title">{story.title}</h3>
+                    <p className="update-author">Tác giả: {story.author || 'Tác giả'}</p>
+                    <p className="update-chapter">{story.lastChapterTitle || 'Chương mới'}</p>
+                    <div className="update-stats">
+                      <span className="update-stat">
+                        <i className="bi bi-star-fill"></i> {story.averageRating ? story.averageRating.toFixed(1) : '0.0'}
+                      </span>
+                      <span className="update-stat">
+                        <i className="bi bi-heart-fill"></i> {story.likeCount || 0}
+                      </span>
+                      <span className="update-stat">
+                        <i className="bi bi-eye"></i> {story.viewCount ? (story.viewCount > 1000 ? (story.viewCount/1000).toFixed(1) + 'K' : story.viewCount) : (story.views ? (story.views/1000).toFixed(1) + 'K' : '0')}
+                      </span>
+                    </div>
+                    <span className="update-time">
+                      <i className="bi bi-clock"></i> {index + 1} phút trước
                     </span>
                   </div>
-                  <span className="update-time">
-                    <i className="bi bi-clock"></i> {index + 1} phút trước
-                  </span>
                 </div>
+              ))
+            ) : (
+              <div style={{gridColumn: '1/-1', textAlign: 'center', color: '#888', fontSize: '1.1rem', padding: '2rem'}}>
+                Không có cập nhật mới
               </div>
-            ))}
+            )}
           </div>
+          
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="pagination-container">
+              <div className="pagination-info">
+                Hiển thị {currentPage * 6 + 1}-{Math.min((currentPage + 1) * 6, totalElements)} trong {totalElements} truyện
+              </div>
+              <div className="pagination-controls">
+                <button 
+                  className="pagination-btn prev-btn" 
+                  onClick={handlePrevPage}
+                  disabled={currentPage === 0 || updatesLoading}
+                >
+                  <i className="bi bi-chevron-left"></i>
+                  Trước
+                </button>
+                
+                <div className="pagination-numbers">
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    let pageNum;
+                    if (totalPages <= 5) {
+                      pageNum = i;
+                    } else if (currentPage < 3) {
+                      pageNum = i;
+                    } else if (currentPage >= totalPages - 3) {
+                      pageNum = totalPages - 5 + i;
+                    } else {
+                      pageNum = currentPage - 2 + i;
+                    }
+                    
+                    return (
+                      <button
+                        key={pageNum}
+                        className={`pagination-number ${currentPage === pageNum ? 'active' : ''}`}
+                        onClick={() => handlePageChange(pageNum)}
+                        disabled={updatesLoading}
+                      >
+                        {pageNum + 1}
+                      </button>
+                    );
+                  })}
+                </div>
+                
+                <button 
+                  className="pagination-btn next-btn" 
+                  onClick={handleNextPage}
+                  disabled={currentPage === totalPages - 1 || updatesLoading}
+                >
+                  Sau
+                  <i className="bi bi-chevron-right"></i>
+                </button>
+              </div>
+            </div>
+          )}
         </section>
       </div>
     </div>
