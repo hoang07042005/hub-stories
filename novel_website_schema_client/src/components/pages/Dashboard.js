@@ -407,9 +407,9 @@ function Dashboard() {
               <h2>Cập nhật mới nhất</h2>
               <p>Những chương mới vừa được cập nhật</p>
             </div>
-            <div className="section-header-right">
+            {/* <div className="section-header-right">
               <button className="view-all-link" onClick={handleStartReading}>Xem tất cả →</button>
-            </div>
+            </div> */}
           </div>
           
           <div className="updates-grid">

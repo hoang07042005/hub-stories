@@ -53,7 +53,6 @@ function AddChapter() {
       ...prev,
       [name]: value
     }));
-    
     // Clear error when user starts typing
     if (errors[name]) {
       setErrors(prev => ({
@@ -84,7 +83,6 @@ function AddChapter() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
     if (!validateForm()) {
       return;
     }
@@ -100,7 +98,7 @@ function AddChapter() {
       };
 
       await axios.post(`http://localhost:8080/api/chapters/admin/create`, chapterData, {
-        headers: { 
+        headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json'
         }
@@ -146,7 +144,7 @@ function AddChapter() {
   return (
     <div className="add-chapter-container">
       <div className="add-chapter-header">
-        <button 
+        <button
           className="add-chapter-back-btn"
           onClick={handleCancel}
         >
@@ -159,7 +157,7 @@ function AddChapter() {
       <div className="add-chapter-content">
         <div className="add-chapter-story-info">
           <div className="add-chapter-story-cover">
-            <img 
+            <img
               src={story.coverImage.startsWith('http') ? story.coverImage : `http://localhost:8080/uploads/story-covers/${story.coverImage}`}
               alt={story.title}
               onError={(e) => {
@@ -183,7 +181,6 @@ function AddChapter() {
         <form className="add-chapter-form" onSubmit={handleSubmit}>
           <div className="add-chapter-form-section">
             <h3>Thông tin chương</h3>
-            
             <div className="add-chapter-form-group">
               <label htmlFor="chapterNumber">Số chương *</label>
               <input
@@ -248,16 +245,16 @@ function AddChapter() {
           )}
 
           <div className="add-chapter-form-actions">
-            <button 
-              type="button" 
+            <button
+              type="button"
               className="add-chapter-cancel-btn"
               onClick={handleCancel}
               disabled={loading}
             >
               Hủy bỏ
             </button>
-            <button 
-              type="submit" 
+            <button
+              type="submit"
               className="add-chapter-submit-btn"
               disabled={loading}
             >
@@ -280,4 +277,4 @@ function AddChapter() {
   );
 }
 
-export default AddChapter; 
+export default AddChapter;
